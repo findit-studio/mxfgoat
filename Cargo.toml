@@ -1,5 +1,5 @@
 [workspace]
-members = ["."]
+members = [".", "mxfgoat-check"]
 resolver = "3"
 
 [package]

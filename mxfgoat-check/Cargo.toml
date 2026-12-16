@@ -1,0 +1,16 @@
+[package]
+name = "mxfgoat-check"
+version = "0.0.0"
+edition = "2024"
+repository = "https://github.com/findit-studio/mxfgoat"
+homepage = "https://github.com/findit-studio/mxfgoat"
+documentation = "https://docs.rs/mxfgoat-check"
+description = "The strict reader mxfgoat's tests hold its files to: the stage 1 laws, typed in again from the SMPTE clauses, sharing no code with the writer."
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true
