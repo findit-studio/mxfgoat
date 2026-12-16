@@ -35,4 +35,8 @@ cargo miri setup
 
 export MIRIFLAGS="-Zmiri-strict-provenance -Zmiri-disable-isolation -Zmiri-symbolic-alignment-check"
 
-cargo miri test --all-targets --target "$TARGET"
+# The core's unit laws (the cadence, the plan, SHA-1, the labels, the VC-3
+# check) and its allocation law. The golden files, the laws over whole
+# files and the readers are too slow under Miri; the core has no `unsafe`,
+# and the i686 and big-endian targets here run what they compute.
+cargo miri test --all-features --lib --test alloc --target "$TARGET"

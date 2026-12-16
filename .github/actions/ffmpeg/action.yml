@@ -1,0 +1,89 @@
+name: Pinned readers
+description: >-
+  Restores the pinned FFmpeg 9.0.2 and bmx (mxf2raw at 278a902) builds
+  from the cache, or builds them with ci/ffmpeg.sh and ci/bmx.sh, installs
+  MediaInfo, and points the reader laws at the programs.
+
+runs:
+  using: composite
+  steps:
+    - name: Name the prefixes
+      id: deps
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "ffmpeg=$HOME/ffmpeg" >> "$GITHUB_OUTPUT"
+        echo "bmx=$HOME/bmx" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the pinned FFmpeg
+      id: ffmpeg
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.deps.outputs.ffmpeg }}
+        key: ffmpeg-9.0.2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ci/ffmpeg.sh') }}
+
+    # No exact match restored: build it. (There are no fallback keys, so
+    # the matched key is the primary one or empty.)
+    - name: Build the pinned FFmpeg
+      if: steps.ffmpeg.outputs.cache-matched-key != steps.ffmpeg.outputs.cache-primary-key
+      shell: bash
+      env:
+        PREFIX: ${{ steps.deps.outputs.ffmpeg }}
+      run: bash ci/ffmpeg.sh "$PREFIX"
+
+    # Saved as soon as it is built, not at the end of the job, so a job
+    # that fails later still leaves the build for the next run.
+    - name: Save the pinned FFmpeg
+      if: steps.ffmpeg.outputs.cache-matched-key != steps.ffmpeg.outputs.cache-primary-key
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.deps.outputs.ffmpeg }}
+        key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+
+    - name: Restore the pinned bmx
+      id: bmx
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.deps.outputs.bmx }}
+        key: bmx-278a902-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ci/bmx.sh') }}
+
+    - name: Build the pinned bmx
+      if: steps.bmx.outputs.cache-matched-key != steps.bmx.outputs.cache-primary-key
+      shell: bash
+      env:
+        PREFIX: ${{ steps.deps.outputs.bmx }}
+      run: bash ci/bmx.sh "$PREFIX"
+
+    - name: Save the pinned bmx
+      if: steps.bmx.outputs.cache-matched-key != steps.bmx.outputs.cache-primary-key
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.deps.outputs.bmx }}
+        key: ${{ steps.bmx.outputs.cache-primary-key }}
+
+    # MediaInfo is Homebrew's, whatever version it carries: the laws read
+    # its general track and the video track's embedded timecode.
+    - name: Install MediaInfo
+      shell: bash
+      run: |
+        set -euo pipefail
+        brew install media-info
+        brew list --versions media-info
+
+    # The laws find the programs by these, and with `MXFGOAT_READERS` a
+    # law that would skip for want of one fails instead.
+    - name: Point the reader laws at them
+      shell: bash
+      env:
+        FFMPEG: ${{ steps.deps.outputs.ffmpeg }}
+        BMX: ${{ steps.deps.outputs.bmx }}
+      run: |
+        set -euo pipefail
+        echo "MXFGOAT_FFMPEG=$FFMPEG/bin/ffmpeg" >> "$GITHUB_ENV"
+        echo "MXFGOAT_FFPROBE=$FFMPEG/bin/ffprobe" >> "$GITHUB_ENV"
+        echo "MXFGOAT_MXF2RAW=$BMX/bin/mxf2raw" >> "$GITHUB_ENV"
+        echo "MXFGOAT_MEDIAINFO=$(brew --prefix)/bin/mediainfo" >> "$GITHUB_ENV"
+        echo "MXFGOAT_READERS=required" >> "$GITHUB_ENV"
+        "$FFMPEG/bin/ffmpeg" -hide_banner -version | head -n 1
+        "$BMX/bin/mxf2raw" --version
+        "$(brew --prefix)/bin/mediainfo" --Version
