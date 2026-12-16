@@ -316,14 +316,24 @@ fn sound_tracks() {
 
 #[test]
 fn windows() {
-  for (w, ok) in [
-    (0, false),
-    (1, false),
-    (2, true),
-    (1 << 20, true),
-    (u64::MAX, false),
+  // §8.4: W ≥ 2, and the rings within the target's `isize::MAX`: W·F for
+  // the pictures (CID 1237's 606,208 bytes), and Σᵢ W·m·BAᵢ for the sound
+  // (m = 1,920 at 25), sixteen tracks of 16 × 24-bit outweighing F.
+  let top = isize::MAX as u64;
+  let picture = top / 606_208;
+  let sound = top / (16 * 1920 * 48);
+  let loud = Desc::new(Pattern::Op1a, (25, 1), Some(1237), &[(16, 24); 16]);
+  for (d, w, ok) in [
+    (op1a(), 0, false),
+    (op1a(), 1, false),
+    (op1a(), 2, true),
+    (op1a(), picture, true),
+    (op1a(), picture + 1, false),
+    (op1a(), u64::MAX, false),
+    (loud.clone(), sound, true),
+    (loud, sound + 1, false),
   ] {
-    let mut d = op1a();
+    let mut d = d;
     d.window = w;
     let want = if ok {
       Ok(())
