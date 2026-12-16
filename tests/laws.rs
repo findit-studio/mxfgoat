@@ -327,7 +327,7 @@ fn identity() {
   let c = judge(&af2a, 1, &[]);
   assert_eq!(identities(&a), identities(&c));
   // AF1a's 38 identities.
-  let af1a = Desc::new(Pattern::Op1a, (25, 1), Some(1253), &[(1, 24), (1, 24)]);
+  let af1a = Desc::new(Pattern::Op1a, (25, 1), Some(1237), &[(1, 24), (1, 24)]);
   let f = judge(&af1a, 2, &[]);
   assert_eq!(identities(&f).len(), 38);
 }
