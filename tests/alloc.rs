@@ -175,12 +175,17 @@ fn one_allocation_per_file() {
 
 /// §9.2: the writer's state, measured. The design's component bounds
 /// (field map 1,504, scratch 1,380, plan and counters under 512) sum to
-/// 3,396 bytes; the field entries are 16 bytes and the pieces of one
-/// package, returned by value, 51 entries of at most 24.
+/// 3,396 bytes; the field entries are at most 16 bytes (12 where `u64`
+/// aligns to 4, as on i686) and the pieces of one package, returned by
+/// value, 51 entries of at most 24.
 #[test]
 fn sizes() {
   use std::mem::size_of;
-  assert_eq!(size_of::<mxfgoat::Field>(), 16);
+  assert!(
+    size_of::<mxfgoat::Field>() <= 16,
+    "{}",
+    size_of::<mxfgoat::Field>()
+  );
   assert!(
     size_of::<mxfgoat::Pieces<'_>>() <= 1232,
     "{}",
