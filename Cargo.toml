@@ -30,6 +30,46 @@ test-support = ["alloc"]
 
 [dependencies]
 
+[dev-dependencies]
+# The strict reader: a separate crate that shares no code with this one
+# (its labels, keys and tags are typed in again from the clauses), used
+# only by the tests.
+mxfgoat-check = { path = "mxfgoat-check" }
+criterion = "0.8"
+
+[[test]]
+name = "golden"
+required-features = ["alloc"]
+
+[[test]]
+name = "laws"
+required-features = ["alloc"]
+
+[[test]]
+name = "alloc"
+required-features = ["alloc"]
+
+[[test]]
+name = "calls"
+required-features = ["alloc"]
+
+[[test]]
+name = "refusals"
+required-features = ["alloc"]
+
+[[test]]
+name = "limits"
+required-features = ["test-support"]
+
+[[test]]
+name = "readers"
+required-features = ["std"]
+
+[[bench]]
+name = "units"
+harness = false
+required-features = ["alloc"]
+
 [profile.bench]
 opt-level = 3
 debug = false
