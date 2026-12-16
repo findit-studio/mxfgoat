@@ -1,29 +1,34 @@
-[package]
-name = "template-rs"
-version = "0.0.0"
-edition = "2021"
-repository = "https://github.com/al8n/template-rs"
-homepage = "https://github.com/al8n/template-rs"
-documentation = "https://docs.rs/template-rs"
-description = "A template for creating Rust open-source repo on GitHub"
-license = "MIT OR Apache-2.0"
-rust-version = "1.73"
+[workspace]
+members = ["."]
+resolver = "3"
 
-[[bench]]
-path = "benches/foo.rs"
-name = "foo"
-harness = false
+[package]
+name = "mxfgoat"
+version = "0.0.0"
+edition = "2024"
+repository = "https://github.com/findit-studio/mxfgoat"
+homepage = "https://github.com/findit-studio/mxfgoat"
+documentation = "https://docs.rs/mxfgoat"
+description = "A pure-Rust, sans-I/O MXF writer: OP1a and OP-Atom with VC-3 and PCM, one allocation per file, no dependencies."
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+keywords = ["mxf", "vc3", "dnxhd", "container", "smpte"]
+categories = ["multimedia", "multimedia::video", "multimedia::encoding", "no-std"]
 
 [features]
 default = ["std"]
+# The writer, which owns the file's head and tail: one reservation at
+# open, fallibly (`try_reserve_exact`). Without it the crate is
+# `core`-only: `plan`, the cadence, the timecode arithmetic and the VC-3
+# header check.
 alloc = []
-std = []
+std = ["alloc"]
+# `Writer::skip_units`: advances a session without yielding its bytes, so
+# that a test reaches the limits of a 2^63 - 1 byte file or a 2^56 - 1 byte
+# clip with a sink that records the span. Not for production.
+test-support = ["alloc"]
 
 [dependencies]
-
-[dev-dependencies]
-criterion = "0.8"
-tempfile = "3"
 
 [profile.bench]
 opt-level = 3
@@ -39,7 +44,10 @@ rpath = false
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
-[lints.rust]
+[lints]
+workspace = true
+
+[workspace.lints.rust]
 rust_2018_idioms = "warn"
 single_use_lifetimes = "warn"
 unexpected_cfgs = { level = "warn", check-cfg = [
