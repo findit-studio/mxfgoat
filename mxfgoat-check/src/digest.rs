@@ -58,11 +58,11 @@ impl Sha1 {
         self.block(&block);
       }
     }
-    let mut chunks = data.chunks_exact(64);
-    for c in &mut chunks {
-      self.block(c.try_into().expect("64 bytes"));
+    let (blocks, rest) = data.as_chunks::<64>();
+    for c in blocks {
+      self.block(c);
     }
-    self.pending.extend_from_slice(chunks.remainder());
+    self.pending.extend_from_slice(rest);
   }
 
   /// The digest of the bytes added.
@@ -74,12 +74,12 @@ impl Sha1 {
       tail.push(0);
     }
     tail.extend_from_slice(&bits.to_be_bytes());
-    for c in tail.chunks_exact(64) {
-      self.block(c.try_into().expect("64 bytes"));
+    for c in tail.as_chunks::<64>().0 {
+      self.block(c);
     }
     let mut out = [0u8; 20];
-    for (o, w) in out.chunks_exact_mut(4).zip(self.h) {
-      o.copy_from_slice(&w.to_be_bytes());
+    for (o, w) in out.as_chunks_mut::<4>().0.iter_mut().zip(self.h) {
+      *o = w.to_be_bytes();
     }
     out
   }

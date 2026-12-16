@@ -101,10 +101,7 @@ impl<'f> Set<'f> {
   }
   fn refs(&self, tag: u16) -> Vec<[u8; 16]> {
     match self.get(tag) {
-      Some(v) if v.len() >= 8 => v[8..]
-        .chunks_exact(16)
-        .map(|c| c.try_into().unwrap())
-        .collect(),
+      Some(v) if v.len() >= 8 => v[8..].as_chunks::<16>().0.to_vec(),
       _ => Vec::new(),
     }
   }
@@ -207,10 +204,7 @@ fn parse(file: &[u8]) -> Result<Parsed<'_>, Failure> {
       body_offset: u64_at(v, 52),
       body_sid: u32_at(v, 60),
       op: v[64..80].try_into().unwrap(),
-      ecs: v[88..]
-        .chunks_exact(16)
-        .map(|c| c.try_into().unwrap())
-        .collect(),
+      ecs: v[88..].as_chunks::<16>().0.to_vec(),
       first: i + 1,
       end: pack_at.get(j + 1).copied().unwrap_or(rip),
     });
@@ -236,7 +230,9 @@ fn parse(file: &[u8]) -> Result<Parsed<'_>, Failure> {
         return fail(Law::L3, "the primer is not 8 + 18 × count bytes");
       }
       primer = v[8..]
-        .chunks_exact(18)
+        .as_chunks::<18>()
+        .0
+        .iter()
         .map(|c| (u16_at(c, 0), c[2..].try_into().unwrap()))
         .collect();
     } else if k.key == ul::INDEX {
@@ -438,7 +434,9 @@ fn l2(p: &Parsed<'_>) -> Result<(), Failure> {
     return fail(Law::L2, "the RIP's value is not 12 × entries + 4");
   }
   let entries: Vec<(u32, u64)> = v[..v.len() - 4]
-    .chunks_exact(12)
+    .as_chunks::<12>()
+    .0
+    .iter()
     .map(|c| (u32_at(c, 0), u64_at(c, 4)))
     .collect();
   let want: Vec<(u32, u64)> = p.packs.iter().map(|k| (k.body_sid, k.at)).collect();
@@ -1288,10 +1286,7 @@ fn l4(p: &Parsed<'_>, e: &Expect<'_>) -> Result<(), Failure> {
     }
   }
   let batch: Vec<Ul> = match k.preface.get(0x3B0A) {
-    Some(v) if v.len() >= 8 && u32_at(v, 4) == 16 => v[8..]
-      .chunks_exact(16)
-      .map(|c| c.try_into().unwrap())
-      .collect(),
+    Some(v) if v.len() >= 8 && u32_at(v, 4) == 16 => v[8..].as_chunks::<16>().0.to_vec(),
     _ => {
       return fail(
         Law::L4,
@@ -1446,7 +1441,9 @@ fn l5(
     // unit 0's key for that place, of its length, and at most one fill.
     let deltas: Vec<u64> = match ix.get(0x3F09) {
       Some(v) => v[8..]
-        .chunks_exact(6)
+        .as_chunks::<6>()
+        .0
+        .iter()
         .map(|c| u32_at(c, 2) as u64)
         .collect(),
       None => vec![0],
@@ -1836,7 +1833,9 @@ pub fn rewrites(before: &[u8], file: &[u8], session: &Session<'_>) -> Result<(),
     return Err(l9("the RIP has no entries".into()));
   }
   let entries: Vec<u64> = v[..v.len() - 4]
-    .chunks_exact(12)
+    .as_chunks::<12>()
+    .0
+    .iter()
     .map(|c| u64_at(c, 4))
     .collect();
   let z = *entries.last().unwrap();

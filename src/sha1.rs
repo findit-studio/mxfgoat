@@ -44,13 +44,10 @@ impl Sha1 {
       self.compress(&block);
       self.filled = 0;
     }
-    let mut blocks = data.chunks_exact(64);
-    for block in &mut blocks {
-      let mut b = [0u8; 64];
-      b.copy_from_slice(block);
-      self.compress(&b);
+    let (blocks, rest) = data.as_chunks::<64>();
+    for block in blocks {
+      self.compress(block);
     }
-    let rest = blocks.remainder();
     self.block[..rest.len()].copy_from_slice(rest);
     self.filled = rest.len();
   }
@@ -65,16 +62,16 @@ impl Sha1 {
     self.update(&pad[..9 + zeros]);
     debug_assert_eq!(self.filled, 0);
     let mut out = [0u8; 20];
-    for (chunk, word) in out.chunks_exact_mut(4).zip(self.state) {
-      chunk.copy_from_slice(&word.to_be_bytes());
+    for (chunk, word) in out.as_chunks_mut::<4>().0.iter_mut().zip(self.state) {
+      *chunk = word.to_be_bytes();
     }
     out
   }
 
   fn compress(&mut self, block: &[u8; 64]) {
     let mut w = [0u32; 80];
-    for (i, chunk) in block.chunks_exact(4).enumerate() {
-      w[i] = u32::from_be_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    for (i, chunk) in block.as_chunks::<4>().0.iter().enumerate() {
+      w[i] = u32::from_be_bytes(*chunk);
     }
     for i in 16..80 {
       w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
